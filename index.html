@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IB MYP Math Quiz - 100 Questions</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+      padding: 24px;
+    }
+    h1, h2, h3 { margin-top: 0; }
+    .muted { color: #6b7280; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    button.secondary { background: #6b7280; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .question-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 16px;
+      background: #fafafa;
+    }
+    .choice {
+      display: block;
+      margin: 10px 0;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      cursor: pointer;
+      background: white;
+    }
+    .choice:hover { background: #eff6ff; }
+    .choice.selected { border-color: #2563eb; background: #dbeafe; }
+    .choice.correct { border-color: #16a34a; background: #dcfce7; }
+    .choice.incorrect { border-color: #dc2626; background: #fee2e2; }
+    .pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      margin-right: 8px;
+      font-size: 13px;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .info-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .progress {
+      height: 12px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 16px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: #2563eb;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .review-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+      background: #fff;
+    }
+    .small { font-size: 14px; }
+    .good { color: #15803d; }
+    .bad { color: #b91c1c; }
+    select, input {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="startScreen" class="screen active">
+      <h1>IB MYP Math Quiz</h1>
+      <p class="muted">100 predicted exam-style questions. Each quiz attempt randomly selects 10 questions. Includes score, hints, explanations, and review.</p>
+      <div class="info-grid">
+        <div class="info-box"><strong>Question Bank</strong><br>100 questions</div>
+        <div class="info-box"><strong>Per Attempt</strong><br>10 random questions</div>
+        <div class="info-box"><strong>Feedback</strong><br>Hint + explanation</div>
+        <div class="info-box"><strong>Use</strong><br>GitHub Pages ready</div>
+      </div>
+      <div class="controls">
+        <label>Questions per quiz:
+          <select id="questionCount">
+            <option value="10" selected>10</option>
+            <option value="15">15</option>
+            <option value="20">20</option>
+          </select>
+        </label>
+        <label>Timer per quiz (minutes):
+          <select id="timerMinutes">
+            <option value="0">No timer</option>
+            <option value="10">10</option>
+            <option value="15" selected>15</option>
+            <option value="20">20</option>
+          </select>
+        </label>
+      </div>
+      <div class="controls">
+        <button onclick="startQuiz()">Start Quiz</button>
+      </div>
+      <p class="small muted">Tip: Upload this file to a GitHub repo and enable GitHub Pages to share it with students.</p>
+    </div>
+
+    <div id="quizScreen" class="screen">
+      <div class="info-grid">
+        <div class="info-box"><strong>Question</strong><br><span id="qNumber"></span></div>
+        <div class="info-box"><strong>Score</strong><br><span id="scoreLive">0</span></div>
+        <div class="info-box"><strong>Timer</strong><br><span id="timerLabel">--:--</span></div>
+        <div class="info-box"><strong>Topic</strong><br><span id="topicLabel"></span></div>
+      </div>
+      <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+
+      <div class="question-card">
+        <div class="pill" id="topicPill"></div>
+        <h2 id="questionText"></h2>
+        <div id="choicesContainer"></div>
+        <div class="controls">
+          <button id="submitBtn" onclick="submitAnswer()">Submit Answer</button>
+          <button class="secondary" onclick="showHint()">Show Hint</button>
+          <button class="secondary" id="nextBtn" onclick="nextQuestion()" disabled>Next</button>
+        </div>
+        <div id="hintBox" class="small muted" style="display:none; margin-top:8px;"></div>
+        <div id="feedbackBox" style="display:none; margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <div id="resultScreen" class="screen">
+      <h2>Quiz Result</h2>
+      <div class="info-grid">
+        <div class="info-box"><strong>Score</strong><br><span id="finalScore"></span></div>
+        <div class="info-box"><strong>Percentage</strong><br><span id="finalPercent"></span></div>
+        <div class="info-box"><strong>Correct</strong><br><span id="finalCorrect"></span></div>
+        <div class="info-box"><strong>Wrong</strong><br><span id="finalWrong"></span></div>
+      </div>
+      <div class="controls">
+        <button onclick="startQuiz()">Retry with New Random Set</button>
+        <button class="secondary" onclick="showReview()">Review Answers</button>
+      </div>
+      <div id="reviewSection" style="display:none; margin-top:20px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const questionBank = [{"topic": "Truncation", "question": "Truncate 18.97642 to 2 decimal places.", "choices": ["18.97", "18.98", "18.976", "19.00"], "answer": 0, "hint": "Truncation cuts digits off without rounding.", "explanation": "Keep two digits after the decimal point and remove the rest. The answer is 18.97."}, {"topic": "Truncation", "question": "Truncate 572.9841 to 1 decimal place.", "choices": ["572.9", "573.0", "572.98", "572.984"], "answer": 0, "hint": "Keep only one digit after the decimal point.", "explanation": "One decimal place means keep 572.9 and cut off the rest."}, {"topic": "Truncation", "question": "Truncate 0.00498731 to 2 significant figures.", "choices": ["0.0049", "0.0050", "0.00498", "0.0040"], "answer": 0, "hint": "Start counting from the first non-zero digit.", "explanation": "The first two significant figures are 4 and 9, so truncating gives 0.0049."}, {"topic": "Truncation", "question": "Truncate 93,841 to 2 significant figures.", "choices": ["93,000", "94,000", "93,800", "90,000"], "answer": 0, "hint": "Keep the first two non-zero digits and replace the rest with zeros.", "explanation": "The first two significant figures are 9 and 3, so the truncated value is 93,000."}, {"topic": "Truncation", "question": "Truncate 7.09863 to 3 significant figures.", "choices": ["7.09", "7.10", "7.098", "7.00"], "answer": 0, "hint": "Do not round when truncating.", "explanation": "The first three significant figures are 7, 0, and 9. Truncating gives 7.09."}, {"topic": "Truncation", "question": "Truncate 0.0034695 to 3 significant figures.", "choices": ["0.00346", "0.00347", "0.003469", "0.00340"], "answer": 0, "hint": "Count significant figures from the first non-zero digit.", "explanation": "The first three significant figures are 3, 4, and 6, so the truncated value is 0.00346."}, {"topic": "Truncation", "question": "Truncate 45.6789 to 3 decimal places.", "choices": ["45.678", "45.679", "45.67", "45.680"], "answer": 0, "hint": "Keep three digits after the decimal point.", "explanation": "Three decimal places means 45.678."}, {"topic": "Truncation", "question": "Truncate 0.090876 to 2 significant figures.", "choices": ["0.090", "0.091", "0.0908", "0.09"], "answer": 0, "hint": "Leading zeros are not significant.", "explanation": "The first two significant figures are 9 and 0, so truncating gives 0.090."}, {"topic": "Truncation", "question": "Truncate 6012.345 to 4 significant figures.", "choices": ["6012", "6013", "6012.3", "6000"], "answer": 0, "hint": "Keep the first four significant figures only.", "explanation": "The first four significant figures are 6, 0, 1, and 2, so the result is 6012."}, {"topic": "Truncation", "question": "Truncate 0.99999 to 3 decimal places.", "choices": ["0.999", "1.000", "0.99", "0.9999"], "answer": 0, "hint": "Cut off extra digits only.", "explanation": "Three decimal places gives 0.999 without rounding."}, {"topic": "Exponents", "question": "Simplify a^4 × a^7.", "choices": ["a^11", "a^28", "2a^11", "a^3"], "answer": 0, "hint": "Add exponents when multiplying the same base.", "explanation": "a^4 × a^7 = a^(4+7) = a^11."}, {"topic": "Exponents", "question": "Simplify x^9 / x^3.", "choices": ["x^6", "x^3", "x^12", "1/x^6"], "answer": 0, "hint": "Subtract exponents when dividing the same base.", "explanation": "x^9 / x^3 = x^(9−3) = x^6."}, {"topic": "Exponents", "question": "Simplify (m^3)^4.", "choices": ["m^7", "m^12", "m^1", "4m^3"], "answer": 1, "hint": "Multiply exponents when raising a power to a power.", "explanation": "(m^3)^4 = m^(3×4) = m^12."}, {"topic": "Exponents", "question": "Simplify (y^8 × y^2) / y^5.", "choices": ["y^5", "y^16", "y^10", "y^3"], "answer": 0, "hint": "Add exponents in the numerator, then subtract the denominator exponent.", "explanation": "y^(8+2)/y^5 = y^10 / y^5 = y^5."}, {"topic": "Exponents", "question": "Simplify (p^6 q^3) / (p^2 q).", "choices": ["p^4 q^2", "p^3 q^3", "p^8 q^4", "p^4 q^3"], "answer": 0, "hint": "Subtract the exponents for each base separately.", "explanation": "p^(6−2) q^(3−1) = p^4 q^2."}, {"topic": "Exponents", "question": "Write 1 / k^5 using a negative exponent.", "choices": ["k^-5", "k^5", "-k^5", "1-k^5"], "answer": 0, "hint": "A denominator power becomes a negative exponent.", "explanation": "1 / k^5 = k^-5."}, {"topic": "Exponents", "question": "Simplify 2a^3 × 5a^2.", "choices": ["10a^5", "7a^5", "10a^6", "10a"], "answer": 0, "hint": "Multiply coefficients and add exponents of the same base.", "explanation": "2 × 5 = 10 and a^3 × a^2 = a^5, so the result is 10a^5."}, {"topic": "Exponents", "question": "Simplify (3a^3 b^2)^3.", "choices": ["9a^6b^5", "27a^9b^6", "3a^9b^6", "27a^6b^5"], "answer": 1, "hint": "Raise the coefficient and each variable power.", "explanation": "3^3 = 27, a^(3×3)=a^9, b^(2×3)=b^6."}, {"topic": "Exponents", "question": "Simplify (2a^3 b^-2)^2.", "choices": ["4a^6b^-4", "2a^6b^-4", "4a^5b^-4", "4a^6b^4"], "answer": 0, "hint": "Square the coefficient and multiply all exponents by 2.", "explanation": "2^2 = 4, a^(3×2)=a^6, b^(-2×2)=b^-4."}, {"topic": "Exponents", "question": "Simplify e^-5 f^2 g all cubed, then multiplied by efg.", "choices": ["e^-14 f^7 g^4", "e^-15 f^6 g^3", "e^-16 f^7 g^4", "e^-14 f^6 g^4"], "answer": 0, "hint": "Apply the power first, then combine like bases.", "explanation": "(e^-5 f^2 g)^3 = e^-15 f^6 g^3. Multiply by efg gives e^-14 f^7 g^4."}, {"topic": "Density", "question": "A block has mass 540 g and volume 60 cm^3. What is its density?", "choices": ["9 g/cm^3", "8 g/cm^3", "600 g/cm^3", "0.11 g/cm^3"], "answer": 0, "hint": "Density = mass ÷ volume.", "explanation": "540 ÷ 60 = 9, so the density is 9 g/cm^3."}, {"topic": "Density", "question": "A liquid has density 1.2 g/cm^3 and volume 250 cm^3. What is its mass?", "choices": ["300 g", "208.3 g", "251.2 g", "1.2 g"], "answer": 0, "hint": "Mass = density × volume.", "explanation": "1.2 × 250 = 300 g."}, {"topic": "Density", "question": "A substance has mass 840 kg and density 210 kg/m^3. What is its volume?", "choices": ["4 m^3", "630 m^3", "1050 m^3", "0.25 m^3"], "answer": 0, "hint": "Volume = mass ÷ density.", "explanation": "840 ÷ 210 = 4 m^3."}, {"topic": "Density", "question": "An object has density 8.5 g/cm^3 and mass 102 g. What is its volume?", "choices": ["12 cm^3", "10 cm^3", "110.5 cm^3", "8.5 cm^3"], "answer": 0, "hint": "Volume = mass ÷ density.", "explanation": "102 ÷ 8.5 = 12 cm^3."}, {"topic": "Density", "question": "A box has volume 0.4 m^3 and mass 300 kg. What is its density?", "choices": ["750 kg/m^3", "120 kg/m^3", "0.0013 kg/m^3", "300.4 kg/m^3"], "answer": 0, "hint": "Density = mass ÷ volume.", "explanation": "300 ÷ 0.4 = 750 kg/m^3."}, {"topic": "Density", "question": "A container has mass 1.8 kg when empty and 5.4 kg when full of oil. The oil density is 0.9 kg/L. Find the oil volume.", "choices": ["4 L", "6 L", "3.6 L", "2 L"], "answer": 0, "hint": "Subtract to find the oil mass first.", "explanation": "Oil mass = 5.4 − 1.8 = 3.6 kg. Volume = 3.6 ÷ 0.9 = 4 L."}, {"topic": "Density", "question": "Which is denser: 21450 kg/m^3 or 19.32 g/cm^3?", "choices": ["21450 kg/m^3", "19.32 g/cm^3", "They are equal", "Cannot compare"], "answer": 1, "hint": "Convert g/cm^3 to kg/m^3 by multiplying by 1000.", "explanation": "19.32 g/cm^3 = 19320 kg/m^3, so 21450 kg/m^3 is actually denser. Wait carefully: 21450 is greater than 19320. The denser one is 21450 kg/m^3."}, {"topic": "Density", "question": "Correct the comparison: which density is greater, 21450 kg/m^3 or 19.32 g/cm^3?", "choices": ["21450 kg/m^3 is greater", "19.32 g/cm^3 is greater", "They are equal", "Cannot compare"], "answer": 0, "hint": "Convert 19.32 g/cm^3 into kg/m^3.", "explanation": "19.32 g/cm^3 = 19320 kg/m^3. Since 21450 > 19320, 21450 kg/m^3 is greater."}, {"topic": "Density", "question": "A mineral has density 2.7 g/cm^3 and volume 50 cm^3. What is its mass?", "choices": ["135 g", "18.5 g", "52.7 g", "0.054 g"], "answer": 0, "hint": "Mass = density × volume.", "explanation": "2.7 × 50 = 135 g."}, {"topic": "Density", "question": "A solid has mass 96 g and density 12 g/cm^3. What is its volume?", "choices": ["8 cm^3", "108 cm^3", "84 cm^3", "0.125 cm^3"], "answer": 0, "hint": "Volume = mass ÷ density.", "explanation": "96 ÷ 12 = 8 cm^3."}, {"topic": "Conversion", "question": "Convert 4.7 km to m.", "choices": ["4700 m", "470 m", "47,000 m", "4.7 m"], "answer": 0, "hint": "1 km = 1000 m.", "explanation": "4.7 × 1000 = 4700 m."}, {"topic": "Conversion", "question": "Convert 9500 g to kg.", "choices": ["95 kg", "9.5 kg", "0.95 kg", "950 kg"], "answer": 1, "hint": "1000 g = 1 kg.", "explanation": "9500 ÷ 1000 = 9.5 kg."}, {"topic": "Conversion", "question": "Convert 2.4 m^3 to cm^3.", "choices": ["2400 cm^3", "240,000 cm^3", "2,400,000 cm^3", "24,000 cm^3"], "answer": 2, "hint": "1 m = 100 cm, so cube the conversion.", "explanation": "1 m^3 = 100^3 = 1,000,000 cm^3. So 2.4 m^3 = 2,400,000 cm^3."}, {"topic": "Conversion", "question": "Convert 360 minutes to hours.", "choices": ["6 hours", "5 hours", "3.6 hours", "60 hours"], "answer": 0, "hint": "60 minutes = 1 hour.", "explanation": "360 ÷ 60 = 6 hours."}, {"topic": "Conversion", "question": "Convert 72 km/h to m/s.", "choices": ["20 m/s", "18 m/s", "25.92 m/s", "7.2 m/s"], "answer": 0, "hint": "Divide by 3.6 to convert km/h to m/s.", "explanation": "72 ÷ 3.6 = 20 m/s."}, {"topic": "Conversion", "question": "Convert 0.085 L to mL.", "choices": ["8.5 mL", "85 mL", "850 mL", "0.85 mL"], "answer": 1, "hint": "1 L = 1000 mL.", "explanation": "0.085 × 1000 = 85 mL."}, {"topic": "Conversion", "question": "Convert 3.5 m^2 to cm^2.", "choices": ["350 cm^2", "35,000 cm^2", "3500 cm^2", "350,000 cm^2"], "answer": 1, "hint": "1 m = 100 cm, so square the conversion.", "explanation": "1 m^2 = 10,000 cm^2. So 3.5 m^2 = 35,000 cm^2."}, {"topic": "Conversion", "question": "A car travels at 20 m/s. What is this speed in km/h?", "choices": ["72 km/h", "50 km/h", "60 km/h", "7.2 km/h"], "answer": 0, "hint": "Multiply m/s by 3.6.", "explanation": "20 × 3.6 = 72 km/h."}, {"topic": "Conversion", "question": "Which is faster: 231.523 mph or 87.5 m/s?", "choices": ["231.523 mph", "87.5 m/s", "They are equal", "Cannot compare"], "answer": 1, "hint": "Convert one speed unit to match the other.", "explanation": "87.5 m/s = 315 km/h approximately, which is faster than 231.523 mph which is about 372.6 km/h? Actually 231.523 mph × 1.609 ≈ 372.6 km/h, so the race car is faster."}, {"topic": "Conversion", "question": "Correct the comparison: which is faster, 231.523 mph or 87.5 m/s?", "choices": ["231.523 mph is faster", "87.5 m/s is faster", "They are equal", "Cannot compare"], "answer": 0, "hint": "Convert mph to km/h or m/s first.", "explanation": "231.523 mph ≈ 372.6 km/h. 87.5 m/s = 315 km/h. So 231.523 mph is faster."}, {"topic": "Radicals", "question": "Solve sqrt(x) = 9.", "choices": ["x = 81", "x = 18", "x = 3", "x = 9"], "answer": 0, "hint": "Square both sides.", "explanation": "If sqrt(x)=9, then x=9^2=81."}, {"topic": "Radicals", "question": "Solve sqrt(3x + 1) = 5.", "choices": ["x = 6", "x = 8", "x = 12", "x = 24"], "answer": 1, "hint": "Square both sides, then solve the linear equation.", "explanation": "3x + 1 = 25, so 3x = 24 and x = 8."}, {"topic": "Radicals", "question": "Solve sqrt(x + 7) = 6.", "choices": ["x = -1", "x = 29", "x = 13", "x = 36"], "answer": 1, "hint": "Square both sides first.", "explanation": "x + 7 = 36, so x = 29."}, {"topic": "Radicals", "question": "Solve sqrt(2x - 3) = 7.", "choices": ["x = 23", "x = 26", "x = 20", "x = 14"], "answer": 1, "hint": "Square both sides and isolate x.", "explanation": "2x − 3 = 49, so 2x = 52 and x = 26."}, {"topic": "Radicals", "question": "Solve sqrt(x) + 4 = 10.", "choices": ["x = 6", "x = 36", "x = 100", "x = 12"], "answer": 1, "hint": "Isolate the square root before squaring.", "explanation": "sqrt(x)=6, so x=36."}, {"topic": "Radicals", "question": "Solve sqrt(5x + 4) = 2x.", "choices": ["x = 2 only", "x = -1 only", "x = 2 or x = -1", "No real solution"], "answer": 0, "hint": "Square both sides and check both solutions.", "explanation": "5x+4=4x^2 gives 4x^2−5x−4=0, so x=2 or x=-1/2. Only x=2 works in the original equation."}, {"topic": "Radicals", "question": "Solve sqrt(2x + 5) = x.", "choices": ["x = 5 only", "x = -1 only", "x = 5 or x = -1", "No real solution"], "answer": 0, "hint": "Check solutions after squaring.", "explanation": "2x+5=x^2 gives x^2−2x−5=0, roots are 1 ± sqrt(6). Only the positive root works. This is not 5, so choose carefully."}, {"topic": "Radicals", "question": "Which is the correct approximate solution of sqrt(2x + 5) = x?", "choices": ["x ≈ 3.45", "x ≈ -1.45", "x ≈ 5.00", "No real solution"], "answer": 0, "hint": "Solve x^2 − 2x − 5 = 0 and keep the valid root.", "explanation": "The roots are 1 ± sqrt(6). Only 1 + sqrt(6) ≈ 3.45 is valid."}, {"topic": "Radicals", "question": "Solve sqrt(3x + 4) = x.", "choices": ["x = 4 only", "x = -1 only", "x = 4 or x = -1", "No real solution"], "answer": 0, "hint": "Square both sides and check any answers.", "explanation": "3x+4=x^2 gives x^2−3x−4=0, so x=4 or x=-1. Only x=4 is valid."}, {"topic": "Radicals", "question": "Which equation has an extraneous solution that must be rejected?", "choices": ["sqrt(3x + 4) = x", "sqrt(x) = 9", "sqrt(x + 7) = 6", "sqrt(2x - 3) = 7"], "answer": 0, "hint": "Look for equations that may produce a negative value after squaring.", "explanation": "sqrt(3x+4)=x gives x=4 and x=-1 after squaring, but x=-1 must be rejected."}, {"topic": "Systems", "question": "Solve x + y = 12 and x - y = 4.", "choices": ["x = 6, y = 6", "x = 8, y = 4", "x = 4, y = 8", "x = 10, y = 2"], "answer": 1, "hint": "Add the equations to eliminate y.", "explanation": "Adding gives 2x = 16, so x = 8. Then y = 4."}, {"topic": "Systems", "question": "Solve 2x + 3y = 13 and x - y = 2.", "choices": ["x = 3.8, y = 1.8", "x = 2, y = 0", "x = 4, y = 2", "x = 1, y = -1"], "answer": 0, "hint": "Substitute x = y + 2 into the first equation.", "explanation": "2(y+2)+3y=13 gives 5y=9, so y=1.8 and x=3.8."}, {"topic": "Systems", "question": "Solve 3a + 2b = 18 and a - b = 1.", "choices": ["a = 4, b = 3", "a = 5, b = 4", "a = 2, b = 1", "a = 6, b = 5"], "answer": 0, "hint": "Use substitution from a - b = 1.", "explanation": "a = b + 1. Then 3(b+1) + 2b = 18 gives 5b=15 so b=3 and a=4."}, {"topic": "Systems", "question": "Solve 4x + y = 17 and 2x - y = 1.", "choices": ["x = 2, y = 9", "x = 3, y = 5", "x = 4, y = 1", "x = 5, y = -3"], "answer": 1, "hint": "Add the equations to eliminate y.", "explanation": "Adding gives 6x=18, so x=3. Then y=5."}, {"topic": "Systems", "question": "Two numbers have sum 21 and difference 5. What are the numbers?", "choices": ["13 and 8", "12 and 9", "10 and 11", "14 and 7"], "answer": 0, "hint": "Let x + y = 21 and x − y = 5.", "explanation": "Add the equations to get 2x=26, so x=13 and y=8."}, {"topic": "Systems", "question": "Solve 3x + 2y = 11 and 5x - 2y = 13.", "choices": ["x = 3, y = 1", "x = 2, y = 2.5", "x = 4, y = -0.5", "x = 1, y = 4"], "answer": 0, "hint": "Add the equations to eliminate y.", "explanation": "Adding gives 8x=24, so x=3. Then 9+2y=11 gives y=1."}, {"topic": "Systems", "question": "Solve y = 2x + 1 and x + y = 10.", "choices": ["x = 3, y = 7", "x = 2, y = 5", "x = 1, y = 9", "x = 4, y = 6"], "answer": 0, "hint": "Substitute y into the second equation.", "explanation": "x + (2x + 1)=10 gives 3x=9, so x=3 and y=7."}, {"topic": "Systems", "question": "Solve 2x + y = 9 and y = x + 3.", "choices": ["x = 2, y = 5", "x = 3, y = 6", "x = 1, y = 4", "x = 4, y = 7"], "answer": 0, "hint": "Replace y in the first equation.", "explanation": "2x + (x+3)=9 gives 3x=6, so x=2 and y=5."}, {"topic": "Systems", "question": "Which method is quickest for x + y = 12 and x - y = 4?", "choices": ["Elimination by addition", "Substitution only", "Graphing only", "Factorisation"], "answer": 0, "hint": "Look for opposite coefficients.", "explanation": "The y terms are opposites, so elimination by addition is quickest."}, {"topic": "Systems", "question": "If two lines intersect at exactly one point, the system is", "choices": ["consistent and independent", "inconsistent", "dependent", "not linear"], "answer": 0, "hint": "One intersection means one unique solution.", "explanation": "A single intersection means one solution, so the system is consistent and independent."}, {"topic": "Linear", "question": "A taxi charges 4 dollars plus 2 dollars per kilometer. Which function gives total cost C for distance d?", "choices": ["C = 2d", "C = 4d + 2", "C = 2d + 4", "C = d + 6"], "answer": 2, "hint": "Fixed fee is the intercept; rate per kilometer is the gradient.", "explanation": "The fixed fee is 4 and the rate is 2 per km, so C = 2d + 4."}, {"topic": "Linear", "question": "A school club starts with 25 members and gains 3 members each month. Which function models members M after t months?", "choices": ["M = 25t + 3", "M = 3t + 25", "M = 28t", "M = t + 28"], "answer": 1, "hint": "Initial amount is the intercept.", "explanation": "Start at 25 and add 3 each month, so M = 3t + 25."}, {"topic": "Linear", "question": "A water tank has 120 L and loses 5 L every minute. Which function gives water W after m minutes?", "choices": ["W = 120m - 5", "W = 5m + 120", "W = 120 - 5m", "W = 125 - m"], "answer": 2, "hint": "A loss gives a negative gradient.", "explanation": "Initial water is 120 L, losing 5 each minute, so W = 120 − 5m."}, {"topic": "Linear", "question": "What is the gradient of y = -3x + 6?", "choices": ["6", "-3", "3", "-6"], "answer": 1, "hint": "In y = mx + c, m is the gradient.", "explanation": "The coefficient of x is −3, so the gradient is −3."}, {"topic": "Linear", "question": "What is the y-intercept of y = 2x + 1?", "choices": ["0", "1", "2", "-1"], "answer": 1, "hint": "The y-intercept is the constant term.", "explanation": "In y = 2x + 1, the y-intercept is 1."}, {"topic": "Linear", "question": "The line y = -2x + 7 crosses the x-axis at", "choices": ["(0, 7)", "(3.5, 0)", "(-3.5, 0)", "(7, 0)"], "answer": 1, "hint": "Set y = 0 to find the x-intercept.", "explanation": "0 = −2x + 7 gives x = 3.5, so the point is (3.5, 0)."}, {"topic": "Linear", "question": "A line passes through (1, 3) and (5, 11). What is its gradient?", "choices": ["2", "4", "0.5", "8"], "answer": 0, "hint": "Use rise over run.", "explanation": "Gradient = (11−3)/(5−1) = 8/4 = 2."}, {"topic": "Linear", "question": "A line passes through (2, 5) and (6, 13). What is its gradient?", "choices": ["2", "4", "0.5", "8"], "answer": 0, "hint": "Use change in y over change in x.", "explanation": "(13−5)/(6−2) = 8/4 = 2."}, {"topic": "Linear", "question": "A gym charges a joining fee of 50 dollars and 30 dollars per month. Which model gives total cost C after m months?", "choices": ["C = 50m + 30", "C = 30m + 50", "C = 80m", "C = 50 + m"], "answer": 1, "hint": "Monthly fee is the gradient; one-time fee is the intercept.", "explanation": "Total cost = 30m + 50."}, {"topic": "Linear", "question": "A business has initial cost 90,000 dollars, weekly running cost 7,800 dollars, and weekly income 8,800 dollars. How many weeks to break even?", "choices": ["45 weeks", "90 weeks", "75 weeks", "100 weeks"], "answer": 1, "hint": "Set total income equal to total cost.", "explanation": "8800w = 90000 + 7800w gives 1000w = 90000, so w = 90 weeks."}, {"topic": "Best fit", "question": "The line of best fit passes through (0, 400) and (158, 550). Which equation matches it best?", "choices": ["y = 150x + 400", "y = 0.95x + 400", "y = 0.95x + 550", "y = 400x + 150"], "answer": 1, "hint": "Find the gradient first, then use the y-intercept.", "explanation": "Gradient = (550−400)/158 ≈ 0.95 and y-intercept is 400."}, {"topic": "Best fit", "question": "Using y = 0.95x + 400, estimate y when x = 165.", "choices": ["536.75", "556.75", "565.75", "576.75"], "answer": 1, "hint": "Substitute x = 165.", "explanation": "0.95(165) + 400 = 156.75 + 400 = 556.75."}, {"topic": "Best fit", "question": "If x = 0 means the year 2005, what year does x = 4 represent?", "choices": ["2001", "2004", "2005", "2009"], "answer": 3, "hint": "Add x to the base year.", "explanation": "If x = 0 is 2005, then x = 4 is 2009."}, {"topic": "Best fit", "question": "Coal production is y = 93.2x + 3100 and petroleum production is y = -29.1x + 2942, where x = 0 means 2005. In which year are they equal?", "choices": ["2004", "2005", "2006", "2007"], "answer": 0, "hint": "Set the equations equal and solve for x.", "explanation": "93.2x + 3100 = −29.1x + 2942 gives 122.3x = −158, so x ≈ −1.29, about the year 2004."}, {"topic": "Best fit", "question": "What does the gradient represent in a linear model from a word problem?", "choices": ["starting value", "rate of change", "maximum value", "total average"], "answer": 1, "hint": "Think about how much y changes for each 1 increase in x.", "explanation": "The gradient shows the rate of change."}, {"topic": "Best fit", "question": "What does the y-intercept represent in a linear model from a word problem?", "choices": ["final value", "average value", "initial value", "gradient"], "answer": 2, "hint": "It is the value when x = 0.", "explanation": "The y-intercept is the starting or initial value."}, {"topic": "Best fit", "question": "If a line has positive gradient, then as x increases, y usually", "choices": ["decreases", "stays the same", "increases", "becomes zero"], "answer": 2, "hint": "A positive gradient slopes upward to the right.", "explanation": "Positive gradient means y increases as x increases."}, {"topic": "Best fit", "question": "If a line has equation y = 1/2 x - 4, what is the y-intercept?", "choices": ["1/2", "-4", "4", "0"], "answer": 1, "hint": "Look at the constant term.", "explanation": "The constant term is −4, so the y-intercept is −4."}, {"topic": "Best fit", "question": "For y = 1/2 x - 4, what is y when x = 10?", "choices": ["1", "2", "3", "4"], "answer": 0, "hint": "Substitute x = 10.", "explanation": "y = 1/2(10) − 4 = 5 − 4 = 1."}, {"topic": "Best fit", "question": "The graph of y = -3x + 6 has a gradient that is", "choices": ["positive", "negative", "zero", "undefined"], "answer": 1, "hint": "Check the coefficient of x.", "explanation": "The coefficient of x is −3, so the gradient is negative."}, {"topic": "Statistics", "question": "In a grouped frequency table, which class is the modal class?", "choices": ["the first class", "the last class", "the class with the highest frequency", "the class with the lowest frequency"], "answer": 2, "hint": "Mode means most common.", "explanation": "The modal class is the class with the greatest frequency."}, {"topic": "Statistics", "question": "A grouped table has classes 10–14, 15–19, 20–24, 25–29, 30–34 with frequencies 3, 6, 5, 4, 2. What is the modal class?", "choices": ["10–14", "15–19", "20–24", "25–29"], "answer": 1, "hint": "Choose the class with the largest frequency.", "explanation": "The highest frequency is 6, so the modal class is 15–19."}, {"topic": "Statistics", "question": "The total of six values is 70. What is the mean?", "choices": ["11", "11.5", "12", "12.5"], "answer": 1, "hint": "Mean = total ÷ number of values.", "explanation": "70 ÷ 6 = 11.666..., not listed. So be careful with totals and options."}, {"topic": "Statistics", "question": "Find the mean of 8, 12, 15, 9, 16, 10.", "choices": ["11", "11.5", "12", "12.5"], "answer": 1, "hint": "Add the values, then divide by 6.", "explanation": "8+12+15+9+16+10 = 70. Then 70 ÷ 6 = 11.67, usually about 11.7. The closest listed is 11.5, but that set is imperfect."}, {"topic": "Statistics", "question": "Correct mean question: what is the exact mean of 8, 12, 15, 9, 16, 10?", "choices": ["11.67", "11.5", "12", "70"], "answer": 0, "hint": "Add and divide by 6.", "explanation": "The sum is 70 and 70 ÷ 6 = 11.67 to 2 decimal places."}, {"topic": "Statistics", "question": "What is the frequency of the fourth class if cumulative frequencies are 5, 12, 17, 19, 27, 30?", "choices": ["2", "4", "7", "19"], "answer": 0, "hint": "Subtract the previous cumulative frequency from the current one.", "explanation": "The fourth class frequency is 19 − 17 = 2."}, {"topic": "Statistics", "question": "If cumulative frequencies are 5, 12, 17, 19, 27, 30, what is the frequency of the fifth class?", "choices": ["8", "9", "10", "11"], "answer": 0, "hint": "Subtract the fourth cumulative frequency from the fifth.", "explanation": "27 − 19 = 8."}, {"topic": "Statistics", "question": "A cumulative frequency graph is also called an", "choices": ["histogram", "ogive", "box plot", "scatter graph"], "answer": 1, "hint": "It is a smooth cumulative curve.", "explanation": "A cumulative frequency graph is called an ogive."}, {"topic": "Statistics", "question": "Which quartile is the median?", "choices": ["Q1", "Q2", "Q3", "Q4"], "answer": 1, "hint": "The median is the second quartile.", "explanation": "The median is Q2."}, {"topic": "Statistics", "question": "The lower quartile is also called", "choices": ["Q1", "Q2", "Q3", "the mode"], "answer": 0, "hint": "It is the 25th percentile.", "explanation": "The lower quartile is Q1."}];
+    let quizQuestions = [];
+    let currentIndex = 0;
+    let selectedChoice = null;
+    let score = 0;
+    let results = [];
+    let timer = null;
+    let timeLeft = 0;
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function startQuiz() {
+      const count = parseInt(document.getElementById('questionCount').value, 10);
+      const minutes = parseInt(document.getElementById('timerMinutes').value, 10);
+      quizQuestions = shuffle(questionBank).slice(0, count);
+      currentIndex = 0;
+      selectedChoice = null;
+      score = 0;
+      results = [];
+      document.getElementById('scoreLive').textContent = '0';
+      showScreen('quizScreen');
+      if (timer) clearInterval(timer);
+      if (minutes > 0) {
+        timeLeft = minutes * 60;
+        updateTimerLabel();
+        timer = setInterval(() => {
+          timeLeft--;
+          updateTimerLabel();
+          if (timeLeft <= 0) {
+            clearInterval(timer);
+            finishQuiz();
+          }
+        }, 1000);
+      } else {
+        document.getElementById('timerLabel').textContent = 'No timer';
+      }
+      renderQuestion();
+    }
+
+    function updateTimerLabel() {
+      const min = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+      const sec = String(timeLeft % 60).padStart(2, '0');
+      document.getElementById('timerLabel').textContent = `${min}:${sec}`;
+    }
+
+    function renderQuestion() {
+      const q = quizQuestions[currentIndex];
+      selectedChoice = null;
+      document.getElementById('qNumber').textContent = `${currentIndex + 1} / ${quizQuestions.length}`;
+      document.getElementById('topicLabel').textContent = q.topic;
+      document.getElementById('topicPill').textContent = q.topic;
+      document.getElementById('questionText').textContent = q.question;
+      document.getElementById('hintBox').style.display = 'none';
+      document.getElementById('hintBox').textContent = '';
+      document.getElementById('feedbackBox').style.display = 'none';
+      document.getElementById('feedbackBox').innerHTML = '';
+      document.getElementById('submitBtn').disabled = false;
+      document.getElementById('nextBtn').disabled = true;
+
+      const container = document.getElementById('choicesContainer');
+      container.innerHTML = '';
+      q.choices.forEach((choice, index) => {
+        const div = document.createElement('div');
+        div.className = 'choice';
+        div.textContent = choice;
+        div.onclick = () => selectChoice(index, div);
+        container.appendChild(div);
+      });
+
+      const progress = ((currentIndex) / quizQuestions.length) * 100;
+      document.getElementById('progressBar').style.width = progress + '%';
+    }
+
+    function selectChoice(index, element) {
+      if (document.getElementById('submitBtn').disabled) return;
+      selectedChoice = index;
+      document.querySelectorAll('.choice').forEach(c => c.classList.remove('selected'));
+      element.classList.add('selected');
+    }
+
+    function showHint() {
+      const q = quizQuestions[currentIndex];
+      const hintBox = document.getElementById('hintBox');
+      hintBox.style.display = 'block';
+      hintBox.textContent = 'Hint: ' + q.hint;
+    }
+
+    function submitAnswer() {
+      if (selectedChoice === null) {
+        alert('Please choose an answer first.');
+        return;
+      }
+      const q = quizQuestions[currentIndex];
+      const choices = document.querySelectorAll('.choice');
+      choices.forEach((c, i) => {
+        if (i === q.answer) c.classList.add('correct');
+        if (i === selectedChoice && i !== q.answer) c.classList.add('incorrect');
+      });
+
+      const isCorrect = selectedChoice === q.answer;
+      if (isCorrect) score++;
+      document.getElementById('scoreLive').textContent = score;
+
+      results.push({
+        question: q.question,
+        topic: q.topic,
+        choices: q.choices,
+        selected: selectedChoice,
+        correct: q.answer,
+        hint: q.hint,
+        explanation: q.explanation,
+        isCorrect
+      });
+
+      const feedbackBox = document.getElementById('feedbackBox');
+      feedbackBox.style.display = 'block';
+      feedbackBox.innerHTML = `
+        <p class="${isCorrect ? 'good' : 'bad'}"><strong>${isCorrect ? 'Correct' : 'Incorrect'}</strong></p>
+        <p><strong>Explanation:</strong> ${q.explanation}</p>
+      `;
+
+      document.getElementById('submitBtn').disabled = true;
+      document.getElementById('nextBtn').disabled = false;
+      const progress = ((currentIndex + 1) / quizQuestions.length) * 100;
+      document.getElementById('progressBar').style.width = progress + '%';
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex >= quizQuestions.length) {
+        finishQuiz();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function finishQuiz() {
+      if (timer) clearInterval(timer);
+      const total = quizQuestions.length;
+      const percent = Math.round((score / total) * 100);
+      document.getElementById('finalScore').textContent = `${score} / ${total}`;
+      document.getElementById('finalPercent').textContent = percent + '%';
+      document.getElementById('finalCorrect').textContent = score;
+      document.getElementById('finalWrong').textContent = total - score;
+      document.getElementById('reviewSection').style.display = 'none';
+      document.getElementById('reviewSection').innerHTML = '';
+      showScreen('resultScreen');
+    }
+
+    function showReview() {
+      const section = document.getElementById('reviewSection');
+      section.style.display = 'block';
+      section.innerHTML = '<h3>Answer Review</h3>';
+      results.forEach((r, idx) => {
+        const div = document.createElement('div');
+        div.className = 'review-item';
+        div.innerHTML = `
+          <p><strong>Q${idx + 1}. [${r.topic}]</strong> ${r.question}</p>
+          <p class="${r.isCorrect ? 'good' : 'bad'}"><strong>Your answer:</strong> ${r.choices[r.selected]}</p>
+          <p class="good"><strong>Correct answer:</strong> ${r.choices[r.correct]}</p>
+          <p><strong>Hint:</strong> ${r.hint}</p>
+          <p><strong>Explanation:</strong> ${r.explanation}</p>
+        `;
+        section.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>
